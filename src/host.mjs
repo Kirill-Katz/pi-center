@@ -61,10 +61,16 @@ export function selectWindow(windowId) {
   tmuxOk(["select-window", "-t", windowId]);
 }
 
-/** Tab toggles focus between sidebar and tool, scoped to the pi-center window only. */
-function enableTabToggle(windowId) {
-  tmuxOk(["bind-key", "-T", "pi-center", "Tab", "select-pane", "-l"]);
-  tmuxOk(["set-option", "-w", "-t", windowId, "key-table", "pi-center"]);
+/** Prefix+Tab toggles focus between sidebar and tool (only in the pi-center window). */
+function enablePrefixTabToggle() {
+  tmuxOk([
+    "bind-key",
+    "Tab",
+    "if-shell",
+    "-F",
+    "#{==:#{window_name},pi-center}",
+    "select-pane -l",
+  ]);
 }
 
 function styleWindow(windowId) {
@@ -105,7 +111,7 @@ export function createWindow({ session, sidebarScript }) {
     sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
   styleWindow(windowId);
-  enableTabToggle(windowId);
+  enablePrefixTabToggle();
   return { contentPane, windowId };
 }
 
@@ -143,7 +149,7 @@ export function createFallbackSession({ sidebarScript }) {
     sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
   styleWindow(windowId);
-  enableTabToggle(windowId);
+  enablePrefixTabToggle();
   return { contentPane, windowId };
 }
 
