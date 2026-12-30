@@ -5,7 +5,7 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { loadTools } from "./registry.mjs";
-import { killWindow, paneDead, respawnTool } from "./host.mjs";
+import { killWindow, respawnTool } from "./host.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_FILE = path.join(os.homedir(), ".config", "pi-center", "state.json");
@@ -78,7 +78,6 @@ export function runSidebar(argv) {
   let cursor = 0;
   let status = "";
   let statusColor = C.dim;
-  let deadShown = false;
 
   const saved = loadState();
   if (saved.lastTool) {
@@ -117,8 +116,7 @@ export function runSidebar(argv) {
     // footer pinned to the bottom
     const footer = `${C.dim}↑↓ move · Enter open · 1-${tools.length || 1} jump · r reload · q quit${C.reset}`;
     while (lines.length < rows - 2) lines.push("");
-    if (deadShown) lines.push(`${C.grey}tool exited — Enter to launch again${C.reset}`);
-    else if (status) lines.push(`${statusColor}${status}${C.reset}`);
+    if (status) lines.push(`${statusColor}${status}${C.reset}`);
     else lines.push("");
     lines.push(footer.length > cols ? `${C.dim}↑↓ Enter q${C.reset}` : footer);
 
@@ -133,7 +131,6 @@ export function runSidebar(argv) {
     saveState({ lastTool: t.name });
     status = `${C.green}${t.title}${C.reset}`;
     statusColor = C.dim;
-    deadShown = false;
     draw();
   }
 
@@ -184,15 +181,6 @@ export function runSidebar(argv) {
       /* ignore */
     }
   });
-
-  // periodisch detect when the tool exits so the sidebar can show a hint
-  setInterval(() => {
-    const dead = paneDead(contentPane);
-    if (dead !== deadShown) {
-      deadShown = dead;
-      draw();
-    }
-  }, 1000).unref();
 
   enterAlt();
   draw();

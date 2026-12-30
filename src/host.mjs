@@ -152,7 +152,9 @@ export function paneDead(paneId) {
 }
 
 export function respawnTool(paneId, command) {
-  tmuxOk(["respawn-pane", "-k", "-t", paneId, joinCommand(command)]);
+  // Keep the pane alive after the tool exits so tmux never shows "Pane is dead"
+  // (and one-shot tools like pi-stats leave their output readable on screen).
+  tmuxOk(["respawn-pane", "-k", "-t", paneId, `${joinCommand(command)}; exec sleep 86400`]);
 }
 
 export function killWindow(windowId) {
