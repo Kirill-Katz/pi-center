@@ -30,9 +30,12 @@ Already have the repo? Just `git submodule update --init`.
 pi-center
 ```
 
-That's it — no tmux commands to remember. `pi-center` creates (or reuses) its
-own tmux session, hides the tmux status bar for a clean look, and attaches you
-to it (or switches your current tmux client to it if you're already in tmux).
+That's it — no tmux commands to remember. Inside tmux, `pi-center` opens a
+normal window named `pi-center` in your **current** tmux session (with the
+sidebar as the left pane and the tool in the right pane) and switches you to
+it. Your other windows, status bar, and session layout stay untouched — switch
+windows like you always do. Outside tmux it falls back to a standalone tmux
+session.
 
 Keys:
 
@@ -40,14 +43,14 @@ Keys:
 - **Enter** — open / restart the selected tool
 - **1 – 9** — jump directly to a tool and open it
 - **r** — reload manifests and restart the current tool
-- **q / Esc / Ctrl-C** — close the whole center (kills its tmux session)
+- **q / Esc / Ctrl-C** — close the pi-center window (returns to your previous window)
 
 ## How tools are hosted (no TUI reimplementation)
 
 Each tool is a normal terminal program and stays 100% standalone. pi-center
-spawns it in a tmux pane (`tmux respawn-pane -k`) to the right of the sidebar.
-tmux provides the terminal emulation, resize, keys and colors — pi-center only
-owns the sidebar.
+spawns it in a tmux pane (`tmux respawn-pane -k`) to the right of the sidebar
+inside its own window of your current session. tmux provides the terminal
+emulation, resize, keys and colors — pi-center only owns the sidebar.
 
 ## Adding a tool
 

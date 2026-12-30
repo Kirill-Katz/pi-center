@@ -5,7 +5,7 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { loadTools } from "./registry.mjs";
-import { killSession, paneDead, respawnTool } from "./host.mjs";
+import { killWindow, paneDead, respawnTool } from "./host.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_FILE = path.join(os.homedir(), ".config", "pi-center", "state.json");
@@ -42,6 +42,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--content-pane") out.contentPane = argv[++i];
     else if (argv[i] === "--sidebar") out.sidebar = true;
+    else if (argv[i] === "--window") out.windowId = argv[++i];
   }
   return out;
 }
@@ -64,7 +65,7 @@ function saveState(patch) {
 }
 
 export function runSidebar(argv) {
-  const { contentPane } = parseArgs(argv);
+  const { contentPane, windowId } = parseArgs(argv);
   if (!contentPane) {
     process.stderr.write("pi-center sidebar: missing --content-pane\n");
     process.exit(1);
@@ -172,7 +173,7 @@ export function runSidebar(argv) {
     leaveAlt();
     if (inp.isTTY) inp.setRawMode(false);
     inp.pause();
-    killSession();
+    if (windowId) killWindow(windowId);
     process.exit(0);
   }
 

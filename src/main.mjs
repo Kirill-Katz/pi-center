@@ -1,9 +1,16 @@
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadTools } from "./registry.mjs";
-import { attach, createSession, inTmux, sessionExists, SESSION } from "./host.mjs";
+import {
+  attachSession,
+  createFallbackSession,
+  createWindow,
+  currentSession,
+  findWindow,
+  inTmux,
+  selectWindow,
+} from "./host.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SIDEBAR = path.join(ROOT, "src", "sidebar.mjs");
@@ -20,11 +27,17 @@ if (argv.includes("--sidebar")) {
     process.exit(1);
   }
 
-  if (!sessionExists()) createSession({ sidebarScript: SIDEBAR });
+  const detached = argv.includes("--detached");
 
-  if (argv.includes("--detached")) {
-    console.log(`pi-center: session '${SESSION}' running`);
+  if (inTmux()) {
+    // Open as a normal window in the current tmux session (no separate session).
+    const session = currentSession();
+    let win = findWindow(session);
+    if (!win) win = createWindow({ session, sidebarScript: SIDEBAR }).windowId;
+    if (!detached) selectWindow(win);
   } else {
-    attach();
+    // Not inside tmux: fall back to a standalone tmux session.
+    createFallbackSession({ sidebarScript: SIDEBAR });
+    if (!detached) attachSession();
   }
 }

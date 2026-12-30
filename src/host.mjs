@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 
-export const SESSION = "pi-center";
-export const WINDOW = "center";
+export const WINDOW_NAME = "pi-center";
+const FALLBACK_SESSION = "pi-center";
 
 export function tmux(args) {
   return execFileSync("tmux", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -20,8 +20,8 @@ export function inTmux() {
   return Boolean(process.env.TMUX);
 }
 
-export function sessionExists() {
-  return tmuxOk(["has-session", "-t", SESSION]);
+export function currentSession() {
+  return tmux(["display-message", "-p", "#{session_name}"]);
 }
 
 export function shellQuote(value) {
@@ -33,28 +33,87 @@ export function joinCommand(argv) {
   return argv.map(shellQuote).join(" ");
 }
 
-export function sidebarCommand({ contentPane, sidebarScript }) {
+export function sidebarCommand({ contentPane, windowId, sidebarScript }) {
   return [
     shellQuote(process.execPath),
     shellQuote(sidebarScript),
     "--content-pane",
     shellQuote(contentPane),
+    "--window",
+    shellQuote(windowId),
   ].join(" ");
 }
 
-/** Create the pi-center tmux session: content pane + left sidebar pane. */
-export function createSession({ sidebarScript }) {
-  // Placeholder content process; the sidebar immediately respawns it with a tool.
-  const contentPane = tmux([
-    "new-session",
+export function findWindow(session) {
+  try {
+    const out = tmux(["list-windows", "-t", session, "-F", "#{window_id}\t#{window_name}"]);
+    for (const line of out.split("\n")) {
+      const [id, name] = line.split("\t");
+      if (name === WINDOW_NAME) return id;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+export function selectWindow(windowId) {
+  tmuxOk(["select-window", "-t", windowId]);
+}
+
+function styleWindow(windowId) {
+  // Subtle divider that visually blends with the sidebar, keep exited panes visible.
+  tmuxOk(["set-option", "-w", "-t", windowId, "pane-border-style", "fg=colour238,bg=colour238"]);
+  tmuxOk(["set-option", "-w", "-t", windowId, "pane-active-border-style", "fg=colour238,bg=colour238"]);
+  tmuxOk(["set-option", "-w", "-t", windowId, "remain-on-exit", "on"]);
+}
+
+/** Create the pi-center window in the given session (or a new session outside tmux). */
+export function createWindow({ session, sidebarScript }) {
+  const args = [
+    "new-window",
     "-d",
-    "-s",
-    SESSION,
+    "-P",
+    "-F",
+    "#{pane_id}\t#{window_id}",
     "-n",
-    WINDOW,
+    WINDOW_NAME,
+  ];
+  if (session) args.push("-t", session);
+  args.push("sleep", "86400");
+  const out = tmux(args);
+  const [contentPane, windowId] = out.split("\t");
+
+  // Left sidebar pane.
+  tmux([
+    "split-window",
+    "-h",
+    "-b",
+    "-t",
+    contentPane,
+    "-l",
+    "30",
     "-P",
     "-F",
     "#{pane_id}",
+    sidebarCommand({ contentPane, windowId, sidebarScript }),
+  ]);
+  styleWindow(windowId);
+  return { contentPane, windowId };
+}
+
+/** Outside tmux: spin up a standalone session holding the center window, then attach. */
+export function createFallbackSession({ sidebarScript }) {
+  const created = tmux([
+    "new-session",
+    "-d",
+    "-s",
+    FALLBACK_SESSION,
+    "-n",
+    WINDOW_NAME,
+    "-P",
+    "-F",
+    "#{pane_id}\t#{window_id}",
     "-x",
     "220",
     "-y",
@@ -62,38 +121,26 @@ export function createSession({ sidebarScript }) {
     "sleep",
     "86400",
   ]);
-
-  const sidebarPane = tmux([
+  const [contentPane, windowId] = created.split("\t");
+  tmux([
     "split-window",
     "-h",
     "-b",
     "-t",
-    `${SESSION}:${WINDOW}`,
+    contentPane,
     "-l",
     "30",
     "-P",
     "-F",
     "#{pane_id}",
-    sidebarCommand({ contentPane, sidebarScript }),
+    sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
-
-  // Chrome-free look: no status bar, subtle border, keep exited panes visible.
-  tmuxOk(["set-option", "-t", SESSION, "status", "off"]);
-  tmuxOk(["set-option", "-w", "-t", `${SESSION}:${WINDOW}`, "pane-border-style", "fg=colour238,bg=colour238"]);
-  tmuxOk(["set-option", "-w", "-t", `${SESSION}:${WINDOW}`, "pane-active-border-style", "fg=colour238,bg=colour238"]);
-  tmuxOk(["set-option", "-w", "-t", `${SESSION}:${WINDOW}`, "remain-on-exit", "on"]);
-  tmuxOk(["select-pane", "-t", sidebarPane]);
-
-  return { contentPane, sidebarPane };
+  styleWindow(windowId);
+  return { contentPane, windowId };
 }
 
-/** Focus the pi-center session (attach from outside tmux, switch inside tmux). */
-export function attach() {
-  if (inTmux()) {
-    tmuxOk(["switch-client", "-t", SESSION]);
-    return;
-  }
-  spawnSync("tmux", ["attach-session", "-t", SESSION], { stdio: "inherit" });
+export function attachSession(session = FALLBACK_SESSION) {
+  spawnSync("tmux", ["attach-session", "-t", session], { stdio: "inherit" });
 }
 
 export function paneDead(paneId) {
@@ -108,6 +155,6 @@ export function respawnTool(paneId, command) {
   tmuxOk(["respawn-pane", "-k", "-t", paneId, joinCommand(command)]);
 }
 
-export function killSession() {
-  tmuxOk(["kill-session", "-t", SESSION]);
+export function killWindow(windowId) {
+  tmuxOk(["kill-window", "-t", windowId]);
 }
