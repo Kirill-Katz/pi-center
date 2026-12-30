@@ -1,0 +1,9 @@
+[submodule "tools/pi-fleet"]
+	path = tools/pi-fleet
+	url = git@github.com:Kirill-Katz/pi-fleet.git
+[submodule "tools/pi-stats"]
+	path = tools/pi-stats
+	url = git@github.com:Kirill-Katz/pi-stats.git
+[submodule "tools/pi-profiles"]
+	path = tools/pi-profiles
+	url = git@github.com:Kirill-Katz/pi-profiles.git

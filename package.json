@@ -1,0 +1,10 @@
+{
+  "name": "pi-center",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Control center for local Pi tools (fleet, stats, profiles)",
+  "bin": {
+    "pi-center": "bin/pi-center"
+  }
+}
