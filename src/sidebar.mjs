@@ -119,10 +119,6 @@ export function runSidebar(argv) {
         lines.push(`${C.greenBg}${C.blackFg}${C.bold} ❯ ${lineText.padEnd(Math.max(0, inner - 2))}${C.reset}`);
       else if (selected) lines.push(`${C.bold}${C.dim} ❯ ${lineText.padEnd(Math.max(0, inner - 2))}${C.reset}`);
       else lines.push(`   ${lineText}`);
-      if (t.description && selected) {
-        const wrapped = wrap(t.description, Math.max(8, inner - 5));
-        for (const part of wrapped) lines.push(`${C.dim}   ${part}${C.reset}`);
-      }
     });
 
     // footer pinned to the bottom
