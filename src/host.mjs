@@ -61,16 +61,28 @@ export function selectWindow(windowId) {
   tmuxOk(["select-window", "-t", windowId]);
 }
 
-/** Prefix+Tab toggles focus between sidebar and tool (only in the pi-center window). */
-function enablePrefixTabToggle() {
+export function ensureTabToggle() {
+  enableTabToggle();
+}
+
+/**
+ * Plain Tab toggles focus between sidebar and tool inside the pi-center window.
+ * Everywhere else, Tab is forwarded to the pane untouched (root-table binding
+ * with a window-name condition — does NOT touch the session key-table).
+ */
+function enableTabToggle() {
   tmuxOk([
     "bind-key",
+    "-T",
+    "root",
     "Tab",
     "if-shell",
     "-F",
     "#{==:#{window_name},pi-center}",
     "select-pane -l",
+    "send-keys Tab",
   ]);
+  tmuxOk(["unbind-key", "-T", "prefix", "Tab"]);
 }
 
 function styleWindow(windowId) {
@@ -111,7 +123,7 @@ export function createWindow({ session, sidebarScript }) {
     sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
   styleWindow(windowId);
-  enablePrefixTabToggle();
+  enableTabToggle();
   return { contentPane, windowId };
 }
 
@@ -149,7 +161,7 @@ export function createFallbackSession({ sidebarScript }) {
     sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
   styleWindow(windowId);
-  enablePrefixTabToggle();
+  enableTabToggle();
   return { contentPane, windowId };
 }
 

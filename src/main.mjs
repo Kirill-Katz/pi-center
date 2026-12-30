@@ -7,6 +7,7 @@ import {
   createFallbackSession,
   createWindow,
   currentSession,
+  ensureTabToggle,
   findWindow,
   inTmux,
   selectWindow,
@@ -32,6 +33,7 @@ if (argv.includes("--sidebar")) {
   if (inTmux()) {
     // Open as a normal window in the current tmux session (no separate session).
     const session = currentSession();
+    ensureTabToggle();
     let win = findWindow(session);
     if (!win) win = createWindow({ session, sidebarScript: SIDEBAR }).windowId;
     if (!detached) selectWindow(win);
