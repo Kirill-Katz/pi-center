@@ -5,7 +5,7 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { loadTools } from "./registry.mjs";
-import { killWindow, respawnTool } from "./host.mjs";
+import { killWindow, respawnTool, selectPane } from "./host.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_FILE = path.join(os.homedir(), ".config", "pi-center", "state.json");
@@ -114,11 +114,11 @@ export function runSidebar(argv) {
     });
 
     // footer pinned to the bottom
-    const footer = `${C.dim}↑↓ move · Enter open · 1-${tools.length || 1} jump · r reload · q quit${C.reset}`;
+    const footer = `${C.dim}↑↓ move · Enter open · Tab tool · 1-${tools.length || 1} jump · r reload · q quit${C.reset}`;
     while (lines.length < rows - 2) lines.push("");
     if (status) lines.push(`${statusColor}${status}${C.reset}`);
     else lines.push("");
-    lines.push(footer.length > cols ? `${C.dim}↑↓ Enter q${C.reset}` : footer);
+    lines.push(footer.length > cols ? `${C.dim}↑↓ Enter Tab q${C.reset}` : footer);
 
     out.write("\x1b[H" + "\x1b[2J" + lines.slice(0, rows).join("\n"));
   }
@@ -150,8 +150,12 @@ export function runSidebar(argv) {
       if (!tools.length) return;
       cursor = (cursor + 1) % tools.length;
       draw();
+    } else if (key.name === "tab") {
+      selectPane(contentPane);
+
     } else if (key.name === "return" || key.name === "enter") {
       launch(cursor);
+      selectPane(contentPane);
     } else if (str === "r") {
       tools = loadTools(ROOT);
       if (cursor >= tools.length) cursor = 0;

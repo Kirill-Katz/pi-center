@@ -61,6 +61,12 @@ export function selectWindow(windowId) {
   tmuxOk(["select-window", "-t", windowId]);
 }
 
+/** Tab toggles focus between sidebar and tool, scoped to the pi-center window only. */
+function enableTabToggle(windowId) {
+  tmuxOk(["bind-key", "-T", "pi-center", "Tab", "select-pane", "-l"]);
+  tmuxOk(["set-option", "-w", "-t", windowId, "key-table", "pi-center"]);
+}
+
 function styleWindow(windowId) {
   // Subtle divider that visually blends with the sidebar, keep exited panes visible.
   tmuxOk(["set-option", "-w", "-t", windowId, "pane-border-style", "fg=colour238,bg=colour238"]);
@@ -99,6 +105,7 @@ export function createWindow({ session, sidebarScript }) {
     sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
   styleWindow(windowId);
+  enableTabToggle(windowId);
   return { contentPane, windowId };
 }
 
@@ -136,6 +143,7 @@ export function createFallbackSession({ sidebarScript }) {
     sidebarCommand({ contentPane, windowId, sidebarScript }),
   ]);
   styleWindow(windowId);
+  enableTabToggle(windowId);
   return { contentPane, windowId };
 }
 
@@ -155,6 +163,10 @@ export function respawnTool(paneId, command) {
   // Keep the pane alive after the tool exits so tmux never shows "Pane is dead"
   // (and one-shot tools like pi-stats leave their output readable on screen).
   tmuxOk(["respawn-pane", "-k", "-t", paneId, `${joinCommand(command)}; exec sleep 86400`]);
+}
+
+export function selectPane(paneId) {
+  tmuxOk(["select-pane", "-t", paneId]);
 }
 
 export function killWindow(windowId) {
