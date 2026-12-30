@@ -5,7 +5,7 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { loadTools } from "./registry.mjs";
-import { killWindow, respawnTool, selectPane } from "./host.mjs";
+import { killWindow, paneActive, respawnTool, selectPane } from "./host.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_FILE = path.join(os.homedir(), ".config", "pi-center", "state.json");
@@ -18,6 +18,8 @@ const C = {
   cyan: "\x1b[36m",
   green: "\x1b[32m",
   grey: "\x1b[38;5;245m",
+  greenBg: "\x1b[42m",
+  blackFg: "\x1b[30m",
   black: "\x1b[0m",
 };
 
@@ -78,6 +80,7 @@ export function runSidebar(argv) {
   let cursor = 0;
   let status = "";
   let statusColor = C.dim;
+  let sidebarActive = true;
 
   const saved = loadState();
   if (saved.lastTool) {
@@ -95,8 +98,15 @@ export function runSidebar(argv) {
     const width = Math.max(18, Math.min(cols, 40));
     const inner = width - 2;
 
+    const current = tools[cursor];
+    const activeLabel = sidebarActive ? "Menu" : current ? current.title : "tool";
+    const inactiveLabel = sidebarActive ? (current ? current.title : "tool") : "Menu";
+
     const lines = [];
-    lines.push(`${C.bold}${C.cyan} pi-center${C.reset}`);
+    lines.push(`${C.dim} pi-center${C.reset}`);
+    lines.push(
+      ` ${C.greenBg}${C.blackFg}${C.bold} ${activeLabel} ${C.reset} ${C.dim}${inactiveLabel}${C.reset}`,
+    );
     lines.push(`${C.dim} ${"─".repeat(Math.max(0, inner))}${C.reset}`);
     if (tools.length === 0) {
       lines.push(`${C.dim} no tools found in tools/${C.reset}`);
@@ -105,7 +115,9 @@ export function runSidebar(argv) {
       const selected = i === cursor;
       const label = `${i + 1}  ${t.title}`;
       const lineText = label.length > inner ? label.slice(0, inner) : label;
-      if (selected) lines.push(`${C.reverse}${C.bold} ❯ ${lineText.padEnd(Math.max(0, inner - 2))}${C.reset}`);
+      if (selected && sidebarActive)
+        lines.push(`${C.greenBg}${C.blackFg}${C.bold} ❯ ${lineText.padEnd(Math.max(0, inner - 2))}${C.reset}`);
+      else if (selected) lines.push(`${C.bold}${C.dim} ❯ ${lineText.padEnd(Math.max(0, inner - 2))}${C.reset}`);
       else lines.push(`   ${lineText}`);
       if (t.description && selected) {
         const wrapped = wrap(t.description, Math.max(8, inner - 5));
@@ -114,7 +126,9 @@ export function runSidebar(argv) {
     });
 
     // footer pinned to the bottom
-    const footer = `${C.dim}↑↓ move · Enter open · Tab tool · 1-${tools.length || 1} jump · r reload · q quit${C.reset}`;
+    const footer = sidebarActive
+      ? `${C.dim}↑↓ move · Enter open · Tab tool · 1-${tools.length || 1} jump · r reload · q quit${C.reset}`
+      : `${C.dim}Tab to return to menu${C.reset}`;
     while (lines.length < rows - 2) lines.push("");
     if (status) lines.push(`${statusColor}${status}${C.reset}`);
     else lines.push("");
@@ -167,6 +181,15 @@ export function runSidebar(argv) {
   });
 
   const onResize = () => draw();
+
+  const focusTimer = setInterval(() => {
+    const nowActive = !paneActive(contentPane);
+    if (nowActive !== sidebarActive) {
+      sidebarActive = nowActive;
+      draw();
+    }
+  }, 400);
+  focusTimer.unref();
   out.on("resize", onResize);
 
   function quit() {

@@ -183,6 +183,14 @@ export function respawnTool(paneId, command) {
   tmuxOk(["respawn-pane", "-k", "-t", paneId, `${joinCommand(command)}; exec sleep 86400`]);
 }
 
+export function paneActive(paneId) {
+  try {
+    return tmux(["display-message", "-p", "-t", paneId, "#{pane_active}"]) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function selectPane(paneId) {
   tmuxOk(["select-pane", "-t", paneId]);
 }
