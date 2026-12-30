@@ -24,6 +24,10 @@ ln -sf "$PWD/pi-center/bin/pi-center" ~/.local/bin/pi-center
 
 Already have the repo? Just `git submodule update --init`.
 
+To make normal `pi` launches honor the selection in the Profiles pane, follow
+[the pi-profiles installation steps](tools/pi-profiles/README.md#installation),
+including the managed launcher hook for existing tmux panes.
+
 ## Usage
 
 ```sh
